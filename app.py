@@ -320,10 +320,7 @@ def index():
 
 @app.route("/api/data")
 def get_data():
-    return jsonify({
-        "lessons": LESSONS,
-        "bots": LEADERBOARD_BOTS
-    })
+    return jsonify({"lessons": LESSONS, "bots": LEADERBOARD_BOTS})
 
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=5000)
