@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaQuest — Изучай языки играя</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #f8fafc;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-5 py-3 rounded-2xl font-bold shadow-xl"></div>
+
+  <div id="main-screen" class="min-h-screen pb-24">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
+      <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2 font-black text-xl text-emerald-600">
+          <span class="text-2xl">🦉</span> LinguaQuest
+        </div>
+        <div class="flex items-center gap-4 sm:gap-6 font-extrabold">
+          <div class="flex items-center gap-1 text-orange-500" title="Ударный режим">
+            <span>🔥</span><span id="stat-streak">3</span><span id="stat-freeze" class="hidden">🧊</span>
+          </div>
+          <div class="flex items-center gap-1 text-amber-500" title="Опыт XP">
+            <span>⚡</span><span id="stat-xp">120</span>
+          </div>
+          <div class="flex items-center gap-1 text-sky-500" title="Кристаллы">
+            <span>💎</span><span id="stat-gems">150</span>
+          </div>
+          <div class="flex items-center gap-1 text-rose-500" title="Жизни">
+            <span>❤️</span><span id="stat-hearts">5</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 pt-8">
+      <div id="tab-learn" class="flex flex-col items-center">
+        <div class="w-full bg-emerald-500 text-white rounded-3xl p-5 mb-10 shadow-[0_6px_0_#059669] flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold uppercase opacity-85">Раздел 1 • Английский с нуля</div>
+            <h1 class="text-xl font-black mt-0.5">Путешествие к свободному общению</h1>
+          </div>
+          <span class="text-3xl">✨</span>
+        </div>
+
+        <div id="lessons-path" class="flex flex-col items-center gap-8 relative py-4"></div>
+      </div>
+
+      <div id="tab-leaderboard" class="hidden">
+        <div class="text-center mb-6">
+          <div class="text-5xl mb-2">🛡️</div>
+          <h2 class="text-2xl font-black text-slate-800">Золотая Лига</h2>
+          <p class="text-sm text-slate-500">Проходи уроки, чтобы обогнать соперников!</p>
+        </div>
+        <div id="leaderboard-list" class="bg-white rounded-3xl border-2 border-slate-200 overflow-hidden"></div>
+      </div>
+
+      <div id="tab-shop" class="hidden space-y-4">
+        <h2 class="text-2xl font-black text-slate-800 mb-4">Магазин бонусов</h2>
+
+        <div class="bg-white p-5 rounded-3xl border-2 border-slate-200 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="text-4xl">❤️</div>
+            <div>
+              <h3 class="font-extrabold text-slate-800">Восстановление жизней</h3>
+              <p class="text-sm text-slate-500">Пополни запас сердечек до 5/5</p>
+            </div>
+          </div>
+          <button onclick="buyItem('hearts', 50)" class="px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-extrabold shadow-[0_4px_0_#0284c7] active:translate-y-1 shrink-0">
+            💎 50
+          </button>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl border-2 border-slate-200 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="text-4xl">🧊</div>
+            <div>
+              <h3 class="font-extrabold text-slate-800">Заморозка ударного режима</h3>
+              <p class="text-sm text-slate-500">Защитит огонек при пропуске дня</p>
+            </div>
+          </div>
+          <button onclick="buyItem('freeze', 80)" class="px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-extrabold shadow-[0_4px_0_#0284c7] active:translate-y-1 shrink-0">
+            💎 80
+          </button>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl border-2 border-slate-200 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="text-4xl">⚡</div>
+            <div>
+              <h3 class="font-extrabold text-slate-800">Удвоение XP (2x)</h3>
+              <p class="text-sm text-slate-500">В 2 раза больше опыта за следующий урок</p>
+            </div>
+          </div>
+          <button onclick="buyItem('doubleXp', 60)" class="px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-extrabold shadow-[0_4px_0_#0284c7] active:translate-y-1 shrink-0">
+            💎 60
+          </button>
+        </div>
+
+        <div class="pt-6 text-center">
+          <button onclick="resetProgress()" class="text-xs font-bold text-slate-400 hover:text-rose-500">
+            🔄 Сбросить весь прогресс
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t-2 border-slate-200 z-30">
+      <div class="max-w-xl mx-auto flex justify-around py-2">
+        <button id="nav-learn" onclick="switchTab('learn')" class="flex flex-col items-center px-6 py-1.5 rounded-2xl font-extrabold text-xs text-sky-600 bg-sky-50 border-2 border-sky-200">
+          <span class="text-xl mb-0.5">🗺️</span> ОБУЧЕНИЕ
+        </button>
+        <button id="nav-leaderboard" onclick="switchTab('leaderboard')" class="flex flex-col items-center px-6 py-1.5 rounded-2xl font-extrabold text-xs text-slate-400">
+          <span class="text-xl mb-0.5">🏆</span> ЛИГИ
+        </button>
+        <button id="nav-shop" onclick="switchTab('shop')" class="flex flex-col items-center px-6 py-1.5 rounded-2xl font-extrabold text-xs text-slate-400">
+          <span class="text-xl mb-0.5">🛍️</span> МАГАЗИН
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="lesson-screen" class="hidden min-h-screen bg-white flex flex-col justify-between">
+    <div class="max-w-2xl w-full mx-auto px-4 pt-6 flex items-center gap-4">
+      <button onclick="exitLesson()" class="text-slate-400 hover:text-slate-600 text-2xl font-black p-1">✕</button>
+      <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden">
+        <div id="lesson-progress" class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
+      </div>
+      <div class="flex items-center gap-1 font-extrabold text-rose-500">
+        <span>❤️</span><span id="lesson-hearts">5</span>
+      </div>
+    </div>
+
+    <div id="question-container" class="max-w-2xl w-full mx-auto px-4 py-6 flex-1 flex flex-col justify-center"></div>
+
+    <div id="feedback-bar" class="border-t-2 border-slate-200 bg-white p-5 transition-colors">
+      <div class="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div id="feedback-message" class="hidden"></div>
+        <button id="action-btn" onclick="handleAction()" disabled class="w-full sm:w-auto sm:ml-auto px-10 py-4 rounded-2xl font-extrabold text-lg bg-slate-200 text-slate-400 cursor-not-allowed transition">
+          ПРОВЕРИТЬ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="complete-screen" class="hidden min-h-screen bg-white flex flex-col items-center justify-center p-6 text-center">
+    <div class="text-7xl mb-4 animate-bounce">🏆</div>
+    <h1 class="text-3xl font-extrabold text-amber-500 mb-2">Урок пройден!</h1>
+    <p class="text-slate-500 mb-8">Отличная работа! Продолжай в том же духе.</p>
+
+    <div class="grid grid-cols-2 gap-4 w-full max-w-sm mb-8">
+      <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4">
+        <div class="text-xs font-bold uppercase text-amber-600">Получено XP</div>
+        <div id="reward-xp" class="text-2xl font-black text-amber-500 mt-1">⚡ +25</div>
+      </div>
+      <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4">
+        <div class="text-xs font-bold uppercase text-sky-600">Кристаллы</div>
+        <div id="reward-gems" class="text-2xl font-black text-sky-500 mt-1">💎 +15</div>
+      </div>
+    </div>
+
+    <button onclick="exitLesson()" class="w-full max-w-sm py-4 rounded-2xl bg-emerald-500 text-white font-extrabold text-lg shadow-[0_5px_0_#059669] active:translate-y-1 transition">
+      ПРОДОЛЖИТЬ
+    </button>
+  </div>
+
+  <script>
+    let LESSONS = [];
+    let BOTS = [];
+
+    let stats = JSON.parse(localStorage.getItem("linguaquest_py_v1")) || {
+      hearts: 5,
+      streak: 3,
+      xp: 120,
+      gems: 150,
+      completedLessons: [],
+      streakFreeze: false,
+      doubleXp: false
+    };
+
+    function saveStats() {
+      localStorage.setItem("linguaquest_py_v1", JSON.stringify(stats));
+      updateHeaderUI();
+    }
+
+    let currentLesson = null;
+    let qIndex = 0;
+    let selectedOption = null;
+    let builtWords = [];
+    let answerState = null;
+
+    function playSound(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === "success") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+          osc.start(); osc.stop(ctx.currentTime + 0.3);
+        } else if (type === "error") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(180, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(130, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+          osc.start(); osc.stop(ctx.currentTime + 0.3);
+        } else if (type === "win") {
+          osc.type = "triangle";
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.1));
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
+          osc.start(); osc.stop(ctx.currentTime + 0.6);
+        }
+      } catch (e) {}
+    }
+
+    function speak(text, slow = false) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = slow ? 0.6 : 0.95;
+      window.speechSynthesis.speak(u);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    async function initApp() {
+      const res = await fetch("/api/data");
+      const data = await res.json();
+      LESSONS = data.lessons;
+      BOTS = data.bots;
+      updateHeaderUI();
+      renderMap();
+    }
+
+    function updateHeaderUI() {
+      document.getElementById("stat-streak").textContent = stats.streak;
+      document.getElementById("stat-xp").textContent = stats.xp;
+      document.getElementById("stat-gems").textContent = stats.gems;
+      document.getElementById("stat-hearts").textContent = stats.hearts;
+      document.getElementById("stat-freeze").classList.toggle("hidden", !stats.streakFreeze);
+    }
+
+    function switchTab(tab) {
+      ["learn", "leaderboard", "shop"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          nav.className = "flex flex-col items-center px-6 py-1.5 rounded-2xl font-extrabold text-xs text-sky-600 bg-sky-50 border-2 border-sky-200";
+        } else {
+          nav.className = "flex flex-col items-center px-6 py-1.5 rounded-2xl font-extrabold text-xs text-slate-400";
+        }
+      });
+      if (tab === "learn") renderMap();
+      if (tab === "leaderboard") renderLeaderboard();
+    }
+
+    function renderMap() {
+      const container = document.getElementById("lessons-path");
+      container.innerHTML = "";
+
+      LESSONS.forEach((lesson, idx) => {
+        const isCompleted = stats.completedLessons.includes(lesson.id);
+        const isUnlocked = idx === 0 || stats.completedLessons.includes(LESSONS[idx - 1].id);
+        const isCurrent = isUnlocked && !isCompleted;
+
+        const offset = idx % 4 === 1 ? "-translate-x-12" : idx % 4 === 3 ? "translate-x-12" : "";
+        let btnStyle = "bg-slate-200 shadow-[0_7px_0_#cbd5e1] text-slate-400 cursor-not-allowed";
+        let iconHtml = "🔒";
+
+        if (isCompleted) {
+          btnStyle = "bg-amber-400 shadow-[0_7px_0_#d97706] text-white";
+          iconHtml = "⭐";
+        } else if (isCurrent) {
+          btnStyle = `${lesson.color} ${lesson.shadow} text-white ring-8 ring-emerald-200 animate-pulse`;
+          iconHtml = lesson.icon;
+        }
+
+        const node = document.createElement("div");
+        node.className = `flex flex-col items-center transition-transform ${offset}`;
+        node.innerHTML = `
+          <button ${!isUnlocked ? "disabled" : ""} onclick="startLesson(${lesson.id})"
+            class="w-24 h-24 rounded-full flex items-center justify-center text-4xl transition active:translate-y-1 ${btnStyle}">
+            ${iconHtml}
+          </button>
+          <div class="mt-3 text-center">
+            <div class="font-extrabold text-slate-800">Урок ${lesson.id}: ${lesson.title}</div>
+            <div class="text-xs font-semibold text-slate-400">${lesson.subtitle}</div>
+          </div>
+        `;
+        container.appendChild(node);
+      });
+    }
+
+    function renderLeaderboard() {
+      const list = [...BOTS, { id: "me", name: "Ты (Вы)", avatar: "🚀", xp: stats.xp, isUser: true }]
+        .sort((a, b) => b.xp - a.xp);
+
+      const container = document.getElementById("leaderboard-list");
+      container.innerHTML = list.map((u, i) => `
+        <div class="flex items-center justify-between px-5 py-4 border-b last:border-b-0 border-slate-100 ${u.isUser ? "bg-emerald-50" : ""}">
+          <div class="flex items-center gap-4">
+            <span class="w-7 text-center font-black ${i === 0 ? "text-amber-500 text-xl" : "text-slate-400"}">${i + 1}</span>
+            <span class="text-3xl">${u.avatar}</span>
+            <span class="font-extrabold text-slate-800">${u.name}</span>
+          </div>
+          <div class="font-black text-slate-600">${u.xp} XP</div>
+        </div>
+      `).join("");
+    }
+
+    function buyItem(type, cost) {
+      if (stats.gems < cost) return showToast("Недостаточно кристаллов 💎");
+      if (type === "hearts") {
+        if (stats.hearts === 5) return showToast("У тебя уже максимум жизней!");
+        stats.gems -= cost; stats.hearts = 5;
+        showToast("Жизни восстановлены! ❤️");
+      } else if (type === "freeze") {
+        if (stats.streakFreeze) return showToast("Заморозка уже активна!");
+        stats.gems -= cost; stats.streakFreeze = true;
+        showToast("Заморозка куплена! 🧊");
+      } else if (type === "doubleXp") {
+        if (stats.doubleXp) return showToast("Удвоение XP уже активно!");
+        stats.gems -= cost; stats.doubleXp = true;
+        showToast("2x XP активировано! ⚡");
+      }
+      saveStats();
+    }
+
+    function resetProgress() {
+      localStorage.removeItem("linguaquest_py_v1");
+      location.reload();
+    }
+
+    function startLesson(id) {
+      if (stats.hearts <= 0) {
+        showToast("Нет жизней! Восстанови их в магазине ❤️");
+        return switchTab("shop");
+      }
+      currentLesson = LESSONS.find(l => l.id === id);
+      qIndex = 0;
+      document.getElementById("main-screen").classList.add("hidden");
+      document.getElementById("complete-screen").classList.add("hidden");
+      document.getElementById("lesson-screen").classList.remove("hidden");
+      renderQuestion();
+    }
+
+    function exitLesson() {
+      document.getElementById("lesson-screen").classList.add("hidden");
+      document.getElementById("complete-screen").classList.add("hidden");
+      document.getElementById("main-screen").classList.remove("hidden");
+      renderMap();
+    }
+
+    function renderQuestion() {
+      selectedOption = null;
+      builtWords = [];
+      answerState = null;
+
+      const q = currentLesson.questions[qIndex];
+      document.getElementById("lesson-hearts").textContent = stats.hearts;
+      document.getElementById("lesson-progress").style.width = `${(qIndex / currentLesson.questions.length) * 100}%`;
+
+      const bar = document.getElementById("feedback-bar");
+      bar.className = "border-t-2 border-slate-200 bg-white p-5 transition-colors";
+      document.getElementById("feedback-message").classList.add("hidden");
+      const btn = document.getElementById("action-btn");
+      btn.textContent = "ПРОВЕРИТЬ";
+      btn.disabled = true;
+      btn.className = "w-full sm:w-auto sm:ml-auto px-10 py-4 rounded-2xl font-extrabold text-lg bg-slate-200 text-slate-400 cursor-not-allowed transition";
+
+      const container = document.getElementById("question-container");
+      let html = `<h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-6">${q.prompt}</h2>`;
+
+      if (q.type === "select") {
+        html += `<div class="grid grid-cols-2 gap-3 sm:gap-4">` +
+          q.options.map((opt, idx) => `
+            <button id="opt-${idx}" onclick="selectCard(${idx}, '${opt.speech}')"
+              class="p-5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 shadow-[0_4px_0_#e2e8f0] text-center transition flex flex-col items-center gap-3">
+              <span class="text-4xl">${opt.icon}</span>
+              <span class="font-bold text-slate-700 text-lg">${opt.text}</span>
+            </button>
+          `).join("") + `</div>`;
+      } else if (q.type === "build") {
+        html += `
+          <div id="answer-slots" class="min-h-[72px] p-3 mb-6 border-y-2 border-slate-200 flex flex-wrap gap-2 items-center"></div>
+          <div id="word-bank" class="flex flex-wrap gap-2.5 justify-center">
+            ${q.words.map((w, idx) => `
+              <button id="bank-${idx}" onclick="toggleWord(${idx}, '${w}')"
+                class="px-4 py-2.5 rounded-xl border-2 bg-white border-slate-300 shadow-[0_3px_0_#cbd5e1] font-bold text-slate-700 hover:bg-slate-50 transition">
+                ${w}
+              </button>
+            `).join("")}
+          </div>`;
+      } else if (q.type === "listen") {
+        setTimeout(() => speak(q.audioText, false), 250);
+        html += `
+          <div class="flex items-center justify-center gap-4 mb-8">
+            <button onclick="speak('${q.audioText}', false)" class="p-6 rounded-3xl bg-sky-500 text-white shadow-[0_6px_0_#0284c7] active:translate-y-1 text-4xl">🔊</button>
+            <button onclick="speak('${q.audioText}', true)" title="Медленно" class="p-4 rounded-2xl bg-sky-100 text-sky-600 border-2 border-sky-300 shadow-[0_4px_0_#7dd3fc] active:translate-y-1 text-2xl">🐌</button>
+          </div>
+          <div class="space-y-3">` +
+          q.options.map((opt, idx) => `
+            <button id="listen-${idx}" onclick="selectListen(${idx}, '${opt}')"
+              class="w-full p-4 rounded-2xl border-2 border-slate-200 text-slate-700 shadow-[0_4px_0_#e2e8f0] hover:bg-slate-50 text-left font-bold text-lg transition">
+              ${opt}
+            </button>
+          `).join("") + `</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function enableCheckBtn(enabled) {
+      const btn = document.getElementById("action-btn");
+      btn.disabled = !enabled;
+      btn.className = enabled
+        ? "w-full sm:w-auto sm:ml-auto px-10 py-4 rounded-2xl font-extrabold text-lg bg-emerald-500 text-white shadow-[0_5px_0_#059669] active:translate-y-1 transition"
+        : "w-full sm:w-auto sm:ml-auto px-10 py-4 rounded-2xl font-extrabold text-lg bg-slate-200 text-slate-400 cursor-not-allowed transition";
+    }
+
+    function selectCard(idx, speech) {
+      if (answerState) return;
+      speak(speech);
+      selectedOption = idx;
+      const q = currentLesson.questions[qIndex];
+      q.options.forEach((_, i) => {
+        const el = document.getElementById(`opt-${i}`);
+        el.className = i === idx
+          ? "p-5 rounded-2xl border-2 border-sky-500 bg-sky-50 shadow-[0_4px_0_#0284c7] text-center transition flex flex-col items-center gap-3"
+          : "p-5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 shadow-[0_4px_0_#e2e8f0] text-center transition flex flex-col items-center gap-3";
+      });
+      enableCheckBtn(true);
+    }
+
+    function selectListen(idx, text) {
+      if (answerState) return;
+      selectedOption = text;
+      const q = currentLesson.questions[qIndex];
+      q.options.forEach((_, i) => {
+        const el = document.getElementById(`listen-${i}`);
+        el.className = i === idx
+          ? "w-full p-4 rounded-2xl border-2 border-sky-500 bg-sky-50 text-sky-700 shadow-[0_4px_0_#0284c7] text-left font-bold text-lg transition"
+          : "w-full p-4 rounded-2xl border-2 border-slate-200 text-slate-700 shadow-[0_4px_0_#e2e8f0] hover:bg-slate-50 text-left font-bold text-lg transition";
+      });
+      enableCheckBtn(true);
+    }
+
+    function toggleWord(idx, word) {
+      if (answerState) return;
+      const exists = builtWords.findIndex(w => w.idx === idx);
+      if (exists === -1) {
+        speak(word);
+        builtWords.push({ idx, word });
+      } else {
+        builtWords.splice(exists, 1);
+      }
+      renderBuildSlots();
+    }
+
+    function renderBuildSlots() {
+      const q = currentLesson.questions[qIndex];
+      q.words.forEach((_, idx) => {
+        const used = builtWords.some(w => w.idx === idx);
+        const btn = document.getElementById(`bank-${idx}`);
+        btn.disabled = used;
+        btn.className = used
+          ? "px-4 py-2.5 rounded-xl border-2 bg-slate-200 border-slate-200 text-transparent"
+          : "px-4 py-2.5 rounded-xl border-2 bg-white border-slate-300 shadow-[0_3px_0_#cbd5e1] font-bold text-slate-700 hover:bg-slate-50 transition";
+      });
+
+      const slots = document.getElementById("answer-slots");
+      slots.innerHTML = builtWords.map(w => `
+        <button onclick="toggleWord(${w.idx}, '${w.word}')"
+          class="px-4 py-2 rounded-xl bg-white border-2 border-slate-300 shadow-[0_3px_0_#cbd5e1] font-bold text-slate-700">
+          ${w.word}
+        </button>
+      `).join("");
+
+      enableCheckBtn(builtWords.length > 0);
+    }
+
+    function handleAction() {
+      const q = currentLesson.questions[qIndex];
+      const bar = document.getElementById("feedback-bar");
+      const msg = document.getElementById("feedback-message");
+      const btn = document.getElementById("action-btn");
+
+      if (!answerState) {
+        answerState = "checked";
+        let isCorrect = false;
+        let rightText = "";
+
+        if (q.type === "select") {
+          isCorrect = selectedOption === q.correctIndex;
+          rightText = q.options[q.correctIndex].text;
+        } else if (q.type === "listen") {
+          isCorrect = selectedOption === q.correctAnswer;
+          rightText = q.correctAnswer;
+        } else if (q.type === "build") {
+          isCorrect = builtWords.map(w => w.word).join(" ") === q.correctAnswer.join(" ");
+          rightText = q.correctAnswer.join(" ");
+        }
+
+        msg.classList.remove("hidden");
+        btn.textContent = "ДАЛЕЕ";
+
+        if (isCorrect) {
+          playSound("success");
+          document.getElementById("lesson-progress").style.width = `${((qIndex + 1) / currentLesson.questions.length) * 100}%`;
+          bar.className = "border-t-2 bg-emerald-100 border-emerald-200 p-5 transition-colors";
+          msg.innerHTML = `<div class="flex items-center gap-3 text-emerald-700 font-extrabold text-xl">✅ Великолепно!</div>`;
+          btn.className = "w-full sm:w-auto sm:ml-auto px-10 py-4 rounded-2xl font-extrabold text-lg text-white bg-emerald-500 shadow-[0_5px_0_#059669] active:translate-y-1";
+        } else {
+          playSound("error");
+          stats.hearts = Math.max(0, stats.hearts - 1);
+          saveStats();
+          document.getElementById("lesson-hearts").textContent = stats.hearts;
+          bar.className = "border-t-2 bg-rose-100 border-rose-200 p-5 transition-colors";
+          msg.innerHTML = `
+            <div class="text-rose-700">
+              <div class="font-extrabold text-lg">❌ Не совсем так</div>
+              <div class="text-sm font-semibold">Правильный ответ: ${rightText}</div>
+            </div>`;
+          btn.className = "w-full sm:w-auto sm:ml-auto px-10 py-4 rounded-2xl font-extrabold text-lg text-white bg-rose-500 shadow-[0_5px_0_#e11d48] active:translate-y-1";
+        }
+      } else {
+        if (stats.hearts === 0) {
+          exitLesson();
+          showToast("Жизни закончились! Пополни запас в магазине.");
+          return switchTab("shop");
+        }
+
+        if (qIndex + 1 < currentLesson.questions.length) {
+          qIndex++;
+          renderQuestion();
+        } else {
+          const earnedXp = stats.doubleXp ? currentLesson.xpReward * 2 : currentLesson.xpReward;
+          stats.xp += earnedXp;
+          stats.gems += currentLesson.gemReward;
+          if (!stats.completedLessons.includes(currentLesson.id)) {
+            stats.streak += 1;
+            stats.completedLessons.push(currentLesson.id);
+          }
+          stats.doubleXp = false;
+          saveStats();
+
+          document.getElementById("lesson-screen").classList.add("hidden");
+          document.getElementById("complete-screen").classList.remove("hidden");
+          document.getElementById("reward-xp").textContent = `⚡ +${earnedXp}`;
+          document.getElementById("reward-gems").textContent = `💎 +${currentLesson.gemReward}`;
+          playSound("win");
+          confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+        }
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
